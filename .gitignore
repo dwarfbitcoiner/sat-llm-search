@@ -1,0 +1,30 @@
+# Entornos virtuales (Python)
+.venv/
+env/
+venv/
+ENV/
+build/
+dist/
+
+# IDEs (PyCharm / VS Code)
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Spark / Hadoop
+spark-warehouse/
+derby.log
+metastore_db/
+checkpoint/
+*.pyc
+__pycache__/
+
+# Datos (NUNCA subir los archivos .dat ni los Parquet)
+data/
+*.dat
+*.parquet
+*.csv
+
+# Logs
+*.log
