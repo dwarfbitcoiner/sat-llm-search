@@ -1,22 +1,46 @@
 import os
+import sys
+import glob
 from pyspark.sql import SparkSession
 
-# Configuramos la sesión optimizada para tu máquina
-spark = SparkSession.builder \
-    .appName("SatoshiSearch_Sprint1") \
-    .master("local[*]") \
-    .config("spark.driver.memory", "4g") \
-    .config("spark.executor.memory", "10g") \
-    .getOrCreate()
 
-# Verificamos que Spark ve los archivos
-path_bronze = "data/01_bronze/*.dat"
-print(f"🔍 Buscando bloques en: {os.path.abspath(path_bronze)}")
+def main():
+    # 1. Configuración de Spark
+    spark = SparkSession.builder \
+        .appName("BitcoinBigDataExpert") \
+        .config("spark.driver.memory", "4g") \
+        .config("spark.executor.memory", "8g") \
+        .getOrCreate()
 
-# En PySpark, para leer binarios se usa format("binaryFile")
-df = spark.read.format("binaryFile").load(path_bronze)
+    # 2. Gestión de Paths
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root: str = os.path.dirname(current_dir)
+    sys.path.insert(0, project_root)
+    sys.path.insert(0, current_dir)
 
-print(f"📊 Número de archivos cargados: {df.count()}")
-df.printSchema()
+    path_bronze_dir = os.path.join(project_root, 'data', 'bronze')
+    path_silver = os.path.join(project_root, "data", "silver")
 
-spark.stop()
+    # 3. Importación del procesador
+    from src.silverProcessor import processToSilver
+
+    # --- LA CLAVE NUCLEAR ---
+    # Obtenemos las rutas de los archivos .dat usando Python nativo
+    archivos = glob.glob(os.path.join(path_bronze_dir, "blk*.dat"))
+
+    if not archivos:
+        print(f"ERROR: No hay archivos en {path_bronze_dir}")
+        return
+
+    # Creamos un RDD de cadenas (strings). Java solo mueve las rutas.
+    rdd_paths = spark.sparkContext.parallelize(archivos, numSlices=len(archivos))
+
+    # Pasamos el RDD de rutas al procesador
+    processToSilver(rdd_paths, path_silver, spark)
+
+    print("--- PROCESO FINALIZADO CON ÉXITO ---")
+    spark.stop()
+
+
+if __name__ == "__main__":
+    main()
